@@ -14,7 +14,7 @@ noncomputable def elementSmape (predValue truthValue : ℝ) : ℝ :=
   if |predValue| + |truthValue| = 0 then
     0
   else
-    |predValue - truthValue| / (|predValue| + |truthvalue|)
+    |predValue - truthValue| / (|predValue| + |truthValue|)
 
 -- 1 speciesについて全時刻の誤差を平均
 noncomputable def smape (predRow truthRow : List ℝ) : ℝ :=
