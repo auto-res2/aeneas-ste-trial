@@ -26,25 +26,25 @@ theorem bind_raw_ok_inv {α β : Type} {x : Result α} {f : α → Result β} {b
   | vis i k => simp at h
   | div => simp at h
 
-theorem uscalar_add_ok {ty} {x y z : UScalar ty} (h : x + y = .ok z) :
+theorem uscalar_add_ok {ty} {x y z : UScalar ty} (h : (HAdd.hAdd x y : Result (UScalar ty)) = .ok z) :
     z.val = x.val + y.val := by
   have := UScalar.add_equiv x y
   rw [h, Result.match.ok] at this
   exact this.2.1
 
-theorem uscalar_mul_ok {ty} {x y z : UScalar ty} (h : x * y = .ok z) :
+theorem uscalar_mul_ok {ty} {x y z : UScalar ty} (h : (HMul.hMul x y : Result (UScalar ty)) = .ok z) :
     z.val = x.val * y.val := by
   have := UScalar.mul_equiv x y
   rw [show UScalar.mul x y = x * y from rfl, h, Result.match.ok] at this
   exact this.2.1
 
-theorem iscalar_add_ok {ty} {x y z : IScalar ty} (h : x + y = .ok z) :
+theorem iscalar_add_ok {ty} {x y z : IScalar ty} (h : (HAdd.hAdd x y : Result (IScalar ty)) = .ok z) :
     z.val = x.val + y.val := by
   have := IScalar.add_equiv x y
   rw [h, Result.match.ok] at this
   exact this.2.1
 
-theorem iscalar_sub_ok {ty} {x y z : IScalar ty} (h : x - y = .ok z) :
+theorem iscalar_sub_ok {ty} {x y z : IScalar ty} (h : (HSub.hSub x y : Result (IScalar ty)) = .ok z) :
     z.val = x.val - y.val := by
   have := IScalar.sub_equiv x y
   rw [h, Result.match.ok] at this
@@ -96,11 +96,21 @@ theorem vec_push_ok {α : Type} {v w : alloc.vec.Vec α} {x : α}
 theorem zip_all_eq_iff {α : Type} : ∀ (l1 l2 : List α), l1.length = l2.length →
     ((∀ q ∈ List.zip l1 l2, q.1 = q.2) ↔ l1 = l2)
   | [], [], _ => by simp
-  | a :: as, b :: bs, h => by
+  | a :: xs, b :: ys, h => by
       simp only [List.zip_cons_cons, List.mem_cons, forall_eq_or_imp, List.cons.injEq]
-      rw [zip_all_eq_iff as bs (by simpa using h)]
+      rw [zip_all_eq_iff xs ys (by simpa using h)]
   | [], _ :: _, h => by simp at h
   | _ :: _, [], h => by simp at h
+
+-- 値を返すだけの関数 g で回す anyM は、List.any と同じ値を返す
+theorem anyM_ok_of_pure {α : Type} (g : α → Result Bool) (p : α → Bool)
+    (hg : ∀ a, g a = .ok (p a)) : ∀ (l : List α), List.anyM g l = .ok (l.any p)
+  | [] => by simp [List.anyM, pure_tc_eq]
+  | a :: xs => by
+      simp only [List.anyM, hg a, bind_tc_ok, List.any_cons]
+      cases hpa : p a
+      · simpa using anyM_ok_of_pure g p hg xs
+      · simp [pure_tc_eq]
 
 -- usize の Vec の「!=」が false を返すのは、2 つの Vec が等しいとき
 theorem vec_ne_usize_ok {v w : alloc.vec.Vec Std.Usize} {b : Bool}
@@ -108,23 +118,12 @@ theorem vec_ne_usize_ok {v w : alloc.vec.Vec Std.Usize} {b : Bool}
     (b = false ↔ v.val = w.val) := by
   unfold alloc.vec.partial_eq.PartialEqVec.ne at h
   split_ifs at h with hlen
-  · rw [← zip_all_eq_iff v.val w.val hlen]
-    generalize List.zip v.val w.val = l at h ⊢
-    induction l generalizing b with
-    | nil =>
-      simp only [List.anyM, pure_tc_eq, Result.ok.injEq] at h
-      subst h; simp
-    | cons q qs ih =>
-      obtain ⟨x0, x1⟩ := q
-      simp only [List.anyM, core.cmp.PartialEqUsize, core.cmp.impls.PartialEqUsize.ne,
-        liftFun2, bind_tc_ok] at h
-      by_cases hx : x0 = x1
-      · simp [hx] at h
-        rw [ih h]
-        simp [hx]
-      · simp [hx, pure_tc_eq] at h
-        subst h
-        simp [hx]
+  · rw [anyM_ok_of_pure _ (fun q => core.cmp.impls.PartialEqUsize.ne q.1 q.2)
+      (by intro q; obtain ⟨x0, x1⟩ := q; rfl)] at h
+    simp only [Result.ok.injEq] at h
+    subst h
+    rw [← zip_all_eq_iff v.val w.val hlen]
+    simp [List.any_eq_false]
   · simp only [Result.ok.injEq] at h
     subst h
     constructor
@@ -193,7 +192,7 @@ theorem element_smape_ok {p t : Std.I64} {r : ste.ste_2.Ratio}
   have edR : ((d.val : ℤ) : ℝ) = |(p.val : ℝ)| + |(t.val : ℝ)| := by
     rw [hdv]; push_cast; rfl
   unfold SteSpec.elementSmape
-  simp only at h
+  try simp only at h
   split_ifs at h with hd0
   · simp only [Result.ok.injEq] at h
     subst h
@@ -228,7 +227,8 @@ theorem element_smape_ok {p t : Std.I64} {r : ste.ste_2.Ratio}
     refine ⟨?_, ?_⟩
     · intro h0; apply hd0'; omega
     · show ((IScalar.hcast .U128 i3).val : ℝ) / ((IScalar.hcast .U128 d).val : ℝ) = _
-      rw [if_neg hnz, e4, e5]
+      simp only [hnz, ↓reduceIte]
+      rw [e4, e5]
 
 -- smape のループ: 添字 i から先の要素の elementSmape を、s に足し込んだ値を返す
 theorem smape_loop_ok (pr tr : Slice Std.I64) :
@@ -245,9 +245,9 @@ theorem smape_loop_ok (pr tr : Slice Std.I64) :
   unfold ste.ste_2.smape_loop at h
   unfold loop at h
   obtain ⟨c, hc, h⟩ := bind_raw_ok_inv h
-  simp only at hc
+  try simp only at hc
   unfold ste.ste_2.smape_loop.body at hc
-  simp only at hc
+  try simp only at hc
   split_ifs at hc with h1 h2
   · have h1' : i.val < pr.val.length := by simpa using h1
     have h2' : i.val < tr.val.length := by simpa using h2
@@ -258,7 +258,7 @@ theorem smape_loop_ok (pr tr : Slice Std.I64) :
     obtain ⟨i5, hi5, hc⟩ := bind_ok_inv hc
     simp only [Result.ok.injEq] at hc
     subst hc
-    simp only at h
+    try simp only at h
     have hloop : ste.ste_2.smape_loop pr tr s1 i5 = .ok r := h
     have ei5 : i5.val = i.val + 1 := by rw [uscalar_add_ok hi5]; simp
     obtain ⟨he0, heV⟩ := element_smape_ok he
@@ -296,7 +296,7 @@ theorem smape_ok {pr tr : Slice Std.I64} {r : ste.ste_2.Ratio}
   obtain ⟨b, hb, h⟩ := bind_ok_inv h
   simp only [core.slice.Slice.is_empty, Result.ok.injEq] at hb
   subst hb
-  simp only at h
+  try simp only at h
   unfold SteSpec.smape toReals
   rw [List.zipWith_map, List.length_map]
   split_ifs at h with hemp
@@ -345,9 +345,9 @@ theorem shape_loop_ok (a : alloc.vec.Vec (alloc.vec.Vec Std.I64)) :
   unfold ste.ste_2.shape_loop at h
   unfold loop at h
   obtain ⟨c, hc, h⟩ := bind_raw_ok_inv h
-  simp only at hc
+  try simp only at hc
   unfold ste.ste_2.shape_loop.body at hc
-  simp only at hc
+  try simp only at hc
   split_ifs at hc with h1
   · have h1' : i.val < a.val.length := by simpa using h1
     obtain ⟨v, hv, hc⟩ := bind_ok_inv hc
@@ -355,7 +355,7 @@ theorem shape_loop_ok (a : alloc.vec.Vec (alloc.vec.Vec Std.I64)) :
     obtain ⟨i3, hi3, hc⟩ := bind_ok_inv hc
     simp only [Result.ok.injEq] at hc
     subst hc
-    simp only at h
+    try simp only at h
     have hloop : ste.ste_2.shape_loop a result1 i3 = .ok res := h
     have ei3 : i3.val = i.val + 1 := by rw [uscalar_add_ok hi3]; simp
     have hr := ih (a.val.length - i3.val) (by omega) result1 i3 res rfl hloop
@@ -378,7 +378,7 @@ theorem shape_ok {a : alloc.vec.Vec (alloc.vec.Vec Std.I64)} {v : alloc.vec.Vec 
   obtain ⟨y, hy, h⟩ := bind_ok_inv h
   simp only [lift, Result.ok.injEq] at hy
   subst hy
-  simp only at h
+  try simp only at h
   rw [shape_loop_ok a _ _ _ v rfl h]
   simp [SteSpec.shape, toArray2, alloc.slice.Slice.into_vec, alloc.vec.Vec.val,
     Aeneas.Std.Array.to_slice]
@@ -399,9 +399,9 @@ theorem ste_loop_ok (pred truth : alloc.vec.Vec (alloc.vec.Vec Std.I64)) :
   unfold ste.ste_2.ste_loop at h
   unfold loop at h
   obtain ⟨c, hc, h⟩ := bind_raw_ok_inv h
-  simp only at hc
+  try simp only at hc
   unfold ste.ste_2.ste_loop.body at hc
-  simp only at hc
+  try simp only at hc
   split_ifs at hc with h1 h2
   · have h1' : i.val < pred.val.length := by simpa using h1
     have h2' : i.val < truth.val.length := by simpa using h2
@@ -412,7 +412,7 @@ theorem ste_loop_ok (pred truth : alloc.vec.Vec (alloc.vec.Vec Std.I64)) :
     obtain ⟨i3, hi3, hc⟩ := bind_ok_inv hc
     simp only [Result.ok.injEq] at hc
     subst hc
-    simp only at h
+    try simp only at h
     have hloop : ste.ste_2.ste_loop pred truth s1 i3 = .ok r := h
     have ei3 : i3.val = i.val + 1 := by rw [uscalar_add_ok hi3]; simp
     obtain ⟨he0, heV⟩ := smape_ok he
@@ -469,7 +469,7 @@ theorem ste_eq_spec :
     · intro heq
       exact List.map_injective_iff.mpr (fun x y hxy => (UScalar.eq_equiv x y).mpr hxy) heq
   unfold SteSpec.ste
-  simp only at h
+  try simp only at h
   split_ifs at h with hb'
   · simp only [Result.ok.injEq] at h
     subst h
@@ -477,15 +477,14 @@ theorem ste_eq_spec :
       intro heq
       have := hne.mpr (hshape.mpr heq)
       simp [this] at hb'
-    rw [if_pos hdiff]
-    simp
+    simp [hdiff]
   · have hb0 : b = false := by simpa using hb'
     have hsame := hshape.mp (hne.mp hb0)
-    rw [if_neg (not_not.mpr hsame)]
+    simp only [hsame, ne_eq, not_true_eq_false, ↓reduceIte]
     obtain ⟨b1, hb1, h⟩ := bind_ok_inv h
     simp only [alloc.vec.Vec.is_empty, Result.ok.injEq] at hb1
     subst hb1
-    simp only at h
+    try simp only at h
     split_ifs at h with hemp
     · simp only [Result.ok.injEq] at h
       subst h
