@@ -2,8 +2,8 @@ pub type Array2 = Vec<Vec<f64>>;
 
 fn shape(a: &Array2) -> Vec<usize> {
     let mut result = vec![a.len()];
-  result.extend(a.iter().map(|row| row.len()));
-  result
+    result.extend(a.iter().map(|row| row.len()));
+    result
 }
 
 fn element_smape(pred_value: f64, truth_value: f64) -> f64 {
@@ -25,7 +25,7 @@ fn smape(pred_row: &[f64], truth_row: &[f64]) -> f64 {
         .iter()
         .zip(truth_row.iter())
         .map(|(&pred_value, &truth_value)| {
-              element_smape(pred_value, truth_value)
+            element_smape(pred_value, truth_value)
         })
         .sum::<f64>()
         / pred_row.len() as f64
@@ -43,7 +43,7 @@ pub fn ste(pred: &Array2, truth: &Array2) -> f64 {
     pred.iter()
         .zip(truth.iter())
         .map(|(pred_row, truth_row)| {
-             smape(pred_row, truth_row)
+            smape(pred_row, truth_row)
         })
         .sum::<f64>()
         / pred.len() as f64
