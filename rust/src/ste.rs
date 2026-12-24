@@ -6,7 +6,7 @@ fn shape(a: &Array2) -> Vec<usize> {
   result
 }
 
-fn element_smape(pred_value: f64, truht_value: f64) -> f64 {
+fn element_smape(pred_value: f64, truth_value: f64) -> f64 {
     let denominator = pred_value.abs() + truth_value.abs();
 
     if denominator == 0.0 {
@@ -18,7 +18,7 @@ fn element_smape(pred_value: f64, truht_value: f64) -> f64 {
 
 fn smape(pred_row: &[f64], truth_row: &[f64]) -> f64 {
     if pred_row.is_empty() {
-        0.0
+        return 0.0;
     }
 
     pred_row
@@ -33,11 +33,11 @@ fn smape(pred_row: &[f64], truth_row: &[f64]) -> f64 {
 
 pub fn ste(pred: &Array2, truth: &Array2) -> f64 {
     if shape(pred) != shape(truth) {
-        1.0
+        return 1.0;
     }
 
     if pred.is_empty() {
-        0.0
+        return 0.0;
     }
 
     pred.iter()
