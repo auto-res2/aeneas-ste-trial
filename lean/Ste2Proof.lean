@@ -193,7 +193,6 @@ theorem element_smape_ok {p t : Std.I64} {r : ste.ste_2.Ratio}
   have edR : ((d.val : ℤ) : ℝ) = |(p.val : ℝ)| + |(t.val : ℝ)| := by
     rw [hdv]; push_cast; rfl
   unfold SteSpec.elementSmape
-  try simp only at h
   split_ifs at h with hd0
   · simp only [Result.ok.injEq] at h
     subst h
@@ -251,9 +250,9 @@ theorem smape_loop_ok (pr tr : Slice Std.I64) :
   unfold ste.ste_2.smape_loop at h
   unfold loop at h
   obtain ⟨c, hc, h⟩ := bind_raw_ok_inv h
-  try simp only at hc
+  simp only at hc
   unfold ste.ste_2.smape_loop.body at hc
-  try simp only at hc
+  simp only at hc
   split_ifs at hc with h1 h2
   · have h1' : i.val < pr.val.length := by simpa using h1
     have h2' : i.val < tr.val.length := by simpa using h2
@@ -264,7 +263,7 @@ theorem smape_loop_ok (pr tr : Slice Std.I64) :
     obtain ⟨i5, hi5, hc⟩ := bind_ok_inv hc
     simp only [Result.ok.injEq] at hc
     subst hc
-    try simp only at h
+    simp only at h
     have hloop : ste.ste_2.smape_loop pr tr s1 i5 = .ok r := h
     have ei5 : i5.val = i.val + 1 := by rw [uscalar_add_ok hi5]; simp
     obtain ⟨he0, heV⟩ := element_smape_ok he
@@ -302,7 +301,7 @@ theorem smape_ok {pr tr : Slice Std.I64} {r : ste.ste_2.Ratio}
   obtain ⟨b, hb, h⟩ := bind_ok_inv h
   simp only [core.slice.Slice.is_empty, Result.ok.injEq] at hb
   subst hb
-  try simp only at h
+  simp only at h
   unfold SteSpec.smape toReals
   rw [List.zipWith_map, List.length_map]
   split_ifs at h with hemp
@@ -334,7 +333,6 @@ theorem smape_ok {pr tr : Slice Std.I64} {r : ste.ste_2.Ratio}
       rw [← div_div]
       unfold ratioVal at hsV'
       rw [hsV']
-      all_goals (try simp)
 
 -- shape のループ: 添字 i から先の行の長さを、result の後ろに足した Vec を返す
 theorem shape_loop_ok (a : alloc.vec.Vec (alloc.vec.Vec Std.I64)) :
@@ -351,9 +349,9 @@ theorem shape_loop_ok (a : alloc.vec.Vec (alloc.vec.Vec Std.I64)) :
   unfold ste.ste_2.shape_loop at h
   unfold loop at h
   obtain ⟨c, hc, h⟩ := bind_raw_ok_inv h
-  try simp only at hc
+  simp only at hc
   unfold ste.ste_2.shape_loop.body at hc
-  try simp only at hc
+  simp only at hc
   split_ifs at hc with h1
   · have h1' : i.val < a.val.length := by simpa using h1
     obtain ⟨v, hv, hc⟩ := bind_ok_inv hc
@@ -361,7 +359,7 @@ theorem shape_loop_ok (a : alloc.vec.Vec (alloc.vec.Vec Std.I64)) :
     obtain ⟨i3, hi3, hc⟩ := bind_ok_inv hc
     simp only [Result.ok.injEq] at hc
     subst hc
-    try simp only at h
+    simp only at h
     have hloop : ste.ste_2.shape_loop a result1 i3 = .ok res := h
     have ei3 : i3.val = i.val + 1 := by rw [uscalar_add_ok hi3]; simp
     have hr := ih (a.val.length - i3.val) (by omega) result1 i3 res rfl hloop
@@ -384,7 +382,7 @@ theorem shape_ok {a : alloc.vec.Vec (alloc.vec.Vec Std.I64)} {v : alloc.vec.Vec 
   obtain ⟨y, hy, h⟩ := bind_ok_inv h
   simp only [lift, Result.ok.injEq] at hy
   subst hy
-  try simp only at h
+  simp only at h
   rw [shape_loop_ok a _ _ _ v rfl h]
   simp [SteSpec.shape, toArray2, alloc.slice.Slice.into_vec, alloc.vec.Vec.val,
     Aeneas.Std.Array.to_slice]
@@ -405,9 +403,9 @@ theorem ste_loop_ok (pred truth : alloc.vec.Vec (alloc.vec.Vec Std.I64)) :
   unfold ste.ste_2.ste_loop at h
   unfold loop at h
   obtain ⟨c, hc, h⟩ := bind_raw_ok_inv h
-  try simp only at hc
+  simp only at hc
   unfold ste.ste_2.ste_loop.body at hc
-  try simp only at hc
+  simp only at hc
   split_ifs at hc with h1 h2
   · have h1' : i.val < pred.val.length := by simpa using h1
     have h2' : i.val < truth.val.length := by simpa using h2
@@ -418,7 +416,7 @@ theorem ste_loop_ok (pred truth : alloc.vec.Vec (alloc.vec.Vec Std.I64)) :
     obtain ⟨i3, hi3, hc⟩ := bind_ok_inv hc
     simp only [Result.ok.injEq] at hc
     subst hc
-    try simp only at h
+    simp only at h
     have hloop : ste.ste_2.ste_loop pred truth s1 i3 = .ok r := h
     have ei3 : i3.val = i.val + 1 := by rw [uscalar_add_ok hi3]; simp
     obtain ⟨he0, heV⟩ := smape_ok he
@@ -475,7 +473,7 @@ theorem ste_eq_spec :
     · intro heq
       exact List.map_injective_iff.mpr (fun x y hxy => (UScalar.eq_equiv x y).mpr hxy) heq
   unfold SteSpec.ste
-  try simp only at h
+  simp only at h
   split_ifs at h with hb'
   · simp only [Result.ok.injEq] at h
     subst h
@@ -490,7 +488,6 @@ theorem ste_eq_spec :
     obtain ⟨b1, hb1, h⟩ := bind_ok_inv h
     simp only [alloc.vec.Vec.is_empty, Result.ok.injEq] at hb1
     subst hb1
-    try simp only at h
     split_ifs at h with hemp
     · simp only [Result.ok.injEq] at h
       subst h
@@ -515,7 +512,7 @@ theorem ste_eq_spec :
       rw [← div_div]
       unfold ratioVal at hsV'
       rw [hsV']
-      all_goals (try simp [toArray2])
+      simp [toArray2]
 
 #print axioms ste_eq_spec
 
