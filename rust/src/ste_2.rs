@@ -23,14 +23,19 @@ fn shape(a: &Array2) -> Vec<usize> {
     result
 }
 
+// Aeneas に整数の abs のモデルが無いので、自分で書く
+fn abs(x: i64) -> i64 {
+    if x < 0 { -x } else { x }
+}
+
 fn element_smape(pred_value: i64, truth_value: i64) -> Ratio {
-    let denominator = pred_value.abs() + truth_value.abs();
+    let denominator = abs(pred_value) + abs(truth_value);
 
     if denominator == 0 {
         Ratio { num: 0, den: 1 }
     } else {
         Ratio {
-            num: (pred_value - truth_value).abs() as u128,
+            num: abs(pred_value - truth_value) as u128,
             den: denominator as u128,
         }
     }
