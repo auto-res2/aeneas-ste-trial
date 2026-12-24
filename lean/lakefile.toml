@@ -1,0 +1,19 @@
+name = "aeneas_ste_trial"
+defaultTargets = ["Generated", "SteSpec", "SteProof"]
+
+# workflow の AENEAS_RELEASE と同じ版にする（Aeneas が出す Lean は、その版のライブラリを import する）
+[[require]]
+name = "aeneas"
+git = { url = "https://github.com/AeneasVerif/aeneas", subDir = "backends/lean" }
+rev = "nightly-2026.12.24-e70d34e"
+
+# Aeneas が出すファイルの名前は Aeneas が決めるので、Generated の下をすべて入れる
+[[lean_lib]]
+name = "Generated"
+globs = ["Generated.+"]
+
+[[lean_lib]]
+name = "SteSpec"
+
+[[lean_lib]]
+name = "SteProof"

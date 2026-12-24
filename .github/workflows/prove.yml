@@ -1,0 +1,66 @@
+name: prove
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # lean/lakefile.toml の aeneas の rev と同じ版にする
+  AENEAS_RELEASE: nightly-2026.12.24-e70d34e
+
+jobs:
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      # ビルド済みの nightly には、Aeneas と、それに合う版の Charon が入っている
+      - name: Aeneas と Charon を入れる
+        run: |
+          gh release download "$AENEAS_RELEASE" --repo AeneasVerif/aeneas --pattern aeneas-linux-x86_64.tar.gz --dir "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/aeneas"
+          tar -xzf "$RUNNER_TEMP/aeneas-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/aeneas"
+          echo "$RUNNER_TEMP/aeneas" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      # Charon は、自分が固定した nightly の Rust を rustup で入れて使う
+      - name: Rust を LLBC にする（Charon）
+        run: charon cargo --preset=aeneas
+        working-directory: rust
+
+      - name: LLBC を Lean にする（Aeneas）
+        run: aeneas -backend lean -dest ../lean/Generated ste.llbc
+        working-directory: rust
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generated
+          path: lean/Generated
+          if-no-files-found: warn
+
+      # 証明する Lean が、今の Rust から出たものであることを確かめる
+      - name: Generated が commit と同じか確かめる
+        run: |
+          git status --porcelain -- lean/Generated
+          git diff -- lean/Generated
+          test -z "$(git status --porcelain -- lean/Generated)"
+
+      - name: Lean を入れる（版は lean/lean-toolchain が決める）
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - name: Mathlib のビルド済みのファイルを取得する
+        run: lake exe cache get
+        working-directory: lean
+
+      # Aeneas の Lean のライブラリは、lakefile の rev のリリースからビルド済みのものを取る
+      - run: lake build
+        working-directory: lean
