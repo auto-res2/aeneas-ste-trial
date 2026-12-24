@@ -12,9 +12,13 @@ noncomputable def toArray2 (a : alloc.vec.Vec (alloc.vec.Vec Std.I64)) : SteSpec
 -- Rust の ste が値 rustResult を返したなら、rustResult.num / rustResult.den は正本の ste と等しい
 -- 数学の形: ∀ p t r, RustSTE(p, t) = ok(r) → r.num / r.den = SpecSTE(toArray2 p, toArray2 t)
 --   （p = pred, t = truth, r = rustResult）
-theorem ste_eq_spec (pred truth : alloc.vec.Vec (alloc.vec.Vec Std.I64))
-    (rustResult : ste.ste_2.Ratio) (hRustReturns : ste.ste_2.ste pred truth = .ok rustResult) :
-    (rustResult.num.val : ℝ) / (rustResult.den.val : ℝ) = SteSpec.ste (toArray2 pred) (toArray2 truth) := by
+theorem ste_eq_spec :
+    ∀ (pred truth : alloc.vec.Vec (alloc.vec.Vec Std.I64))
+      (rustResult : ste.ste_2.Ratio),
+      ste.ste_2.ste pred truth = .ok rustResult →
+        (rustResult.num.val : ℝ) / (rustResult.den.val : ℝ) =
+          SteSpec.ste (toArray2 pred) (toArray2 truth) := by
+  intro pred truth rustResult hRustReturns
   sorry
 
 end SteProof
