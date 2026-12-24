@@ -7,8 +7,6 @@ abbrev Array2 := List (List ℝ)
 
 def shape (a: Array2) : List ℕ := a.length :: a.map List.length
 
-def size (a : Array2) : ℕ := (a.map List.length).sum
-
 -- 1 species・1 時刻における誤差
 noncomputable def elementSmape (predValue truthValue : ℝ) : ℝ :=
   if |predValue| + |truthValue| = 0 then
