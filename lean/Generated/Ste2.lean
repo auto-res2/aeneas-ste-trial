@@ -30,13 +30,6 @@ namespace ste
 @[rust_type "core::mem::maybe_uninit::MaybeUninit"]
 axiom core.mem.maybe_uninit.MaybeUninit (T : Type _) : Type
 
-/-- [core::num::{i64}::abs]:
-    Source: '/rustc/library/core/src/num/int_macros.rs', lines 3744:8-3744:38; this code is generated from a macro invocation at: '/rustc/library/core/src/num/mod.rs', lines 462:4-481:5
-    Name pattern: [core::num::{i64}::abs]
-    Visibility: public -/
-@[rust_fun "core::num::{i64}::abs"]
-axiom core.num.I64.abs : Std.I64 → Result Std.I64
-
 /-- [ste::ste_2::Ratio]
     Source: 'src/ste_2.rs', lines 4:0-7:1
     Visibility: public -/
@@ -99,24 +92,31 @@ def ste_2.shape
   let ret := alloc.slice.Slice.into_vec y
   ste_2.shape_loop a ret 0#usize
 
+/-- [ste::ste_2::abs]:
+    Source: 'src/ste_2.rs', lines 27:0-29:1 -/
+def ste_2.abs (x : Std.I64) : Result Std.I64 := do
+  if x < 0#i64
+  then -. x
+  else ok x
+
 /-- [ste::ste_2::element_smape]:
-    Source: 'src/ste_2.rs', lines 26:0-37:1 -/
+    Source: 'src/ste_2.rs', lines 31:0-42:1 -/
 def ste_2.element_smape
   (pred_value : Std.I64) (truth_value : Std.I64) : Result ste_2.Ratio := do
-  let i ← core.num.I64.abs pred_value
-  let i1 ← core.num.I64.abs truth_value
+  let i ← ste_2.abs pred_value
+  let i1 ← ste_2.abs truth_value
   let denominator ← i + i1
   if denominator = 0#i64
   then ok { num := 0#u128, den := 1#u128 }
   else
     let i2 ← pred_value - truth_value
-    let i3 ← core.num.I64.abs i2
+    let i3 ← ste_2.abs i2
     let i4 ← lift (IScalar.hcast .U128 i3)
     let i5 ← lift (IScalar.hcast .U128 denominator)
     ok { num := i4, den := i5 }
 
 /-- [ste::ste_2::smape]: loop body 0:
-    Source: 'src/ste_2.rs', lines 46:4-49:5 -/
+    Source: 'src/ste_2.rs', lines 51:4-54:5 -/
 @[rust_loop_body]
 def ste_2.smape_loop.body
   (pred_row : Slice Std.I64) (truth_row : Slice Std.I64) (sum : ste_2.Ratio)
@@ -139,7 +139,7 @@ def ste_2.smape_loop.body
   else ok (done sum)
 
 /-- [ste::ste_2::smape]: loop 0:
-    Source: 'src/ste_2.rs', lines 46:4-49:5 -/
+    Source: 'src/ste_2.rs', lines 51:4-54:5 -/
 @[rust_loop]
 def ste_2.smape_loop
   (pred_row : Slice Std.I64) (truth_row : Slice Std.I64) (sum : ste_2.Ratio)
@@ -151,7 +151,7 @@ def ste_2.smape_loop
     (sum, i)
 
 /-- [ste::ste_2::smape]:
-    Source: 'src/ste_2.rs', lines 39:0-55:1 -/
+    Source: 'src/ste_2.rs', lines 44:0-60:1 -/
 def ste_2.smape
   (pred_row : Slice Std.I64) (truth_row : Slice Std.I64) :
   Result ste_2.Ratio
@@ -169,7 +169,7 @@ def ste_2.smape
     ok { sum with den := i2 }
 
 /-- [ste::ste_2::ste]: loop body 0:
-    Source: 'src/ste_2.rs', lines 68:4-71:5
+    Source: 'src/ste_2.rs', lines 73:4-76:5
     Visibility: public -/
 @[rust_loop_body]
 def ste_2.ste_loop.body
@@ -200,7 +200,7 @@ def ste_2.ste_loop.body
   else ok (done sum)
 
 /-- [ste::ste_2::ste]: loop 0:
-    Source: 'src/ste_2.rs', lines 68:4-71:5
+    Source: 'src/ste_2.rs', lines 73:4-76:5
     Visibility: public -/
 @[rust_loop]
 def ste_2.ste_loop
@@ -214,7 +214,7 @@ def ste_2.ste_loop
     (sum, i)
 
 /-- [ste::ste_2::ste]:
-    Source: 'src/ste_2.rs', lines 57:0-77:1
+    Source: 'src/ste_2.rs', lines 62:0-82:1
     Visibility: public -/
 def ste_2.ste
   (pred : alloc.vec.Vec (alloc.vec.Vec Std.I64))
