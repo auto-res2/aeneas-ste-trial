@@ -123,7 +123,8 @@ theorem vec_ne_usize_ok {v w : alloc.vec.Vec Std.Usize} {b : Bool}
     simp only [Result.ok.injEq] at h
     subst h
     rw [← zip_all_eq_iff v.val w.val hlen]
-    simp [List.any_eq_false]
+    simp only [List.any_eq_false, core.cmp.impls.PartialEqUsize.ne, Bool.not_eq_true,
+      decide_eq_false_iff_not, not_not]
   · simp only [Result.ok.injEq] at h
     subst h
     constructor
@@ -225,7 +226,12 @@ theorem element_smape_ok {p t : Std.I64} {r : ste.ste_2.Ratio}
         rw [← h5]; norm_cast
       rw [this, edR]
     refine ⟨?_, ?_⟩
-    · intro h0; apply hd0'; omega
+    · show (IScalar.hcast .U128 d).val ≠ 0
+      intro h0
+      apply hd0'
+      have h5' := h5
+      rw [h0] at h5'
+      simpa using h5'.symm
     · show ((IScalar.hcast .U128 i3).val : ℝ) / ((IScalar.hcast .U128 d).val : ℝ) = _
       simp only [hnz, ↓reduceIte]
       rw [e4, e5]
