@@ -18,7 +18,7 @@ noncomputable def elementSmape (predValue truthValue : ℝ) : ℝ :=
 
 -- 1 speciesについて全時刻の誤差を平均
 noncomputable def smape (predRow truthRow : List ℝ) : ℝ :=
-  (List.zipWith elementSmape predRow truthRow).sum) / (size predRow : ℝ) 
+  (List.zipWith elementSmape predRow truthRow).sum / (predRow.length : ℝ) 
 
 -- 全 speciesについてSMAPEを平均
 noncomputable def ste (pred truth : Array2) : ℝ :=
