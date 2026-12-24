@@ -9,10 +9,10 @@ namespace SteProof
 noncomputable def toArray2 (a : alloc.vec.Vec (alloc.vec.Vec Std.I64)) : SteSpec.Array2 :=
   a.val.map (fun row => row.val.map (fun x => (x.val : ℝ)))
 
--- Rust の ste が値 r を返したなら、r.num / r.den は正本の ste と等しい
+-- Rust の ste が値 rustResult を返したなら、rustResult.num / rustResult.den は正本の ste と等しい
 theorem ste_eq_spec (pred truth : alloc.vec.Vec (alloc.vec.Vec Std.I64))
-    (r : ste.ste_2.Ratio) (h : ste.ste_2.ste pred truth = .ok r) :
-    (r.num.val : ℝ) / (r.den.val : ℝ) = SteSpec.ste (toArray2 pred) (toArray2 truth) := by
+    (rustResult : ste.ste_2.Ratio) (hRustReturns : ste.ste_2.ste pred truth = .ok rustResult) :
+    (rustResult.num.val : ℝ) / (rustResult.den.val : ℝ) = SteSpec.ste (toArray2 pred) (toArray2 truth) := by
   sorry
 
 end SteProof
