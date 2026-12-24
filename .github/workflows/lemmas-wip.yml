@@ -1,0 +1,39 @@
+# 補題を書く間だけ使う、ブランチ wip/lemmas の Lean のビルド（main には入れない）
+name: lemmas-wip
+
+on:
+  push:
+    branches: [wip/lemmas]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      # Aeneas の Lean のライブラリは毎回ソースからビルドすると 2 分かかるので、ビルド済みを残す
+      - uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: lean/.lake/packages/aeneas
+          key: aeneas-pkg-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain') }}
+
+      - run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      - run: lake exe cache get
+        working-directory: lean
+
+      - run: lake build Ste2Proof
+        working-directory: lean
+
+      - uses: actions/cache/save@v4
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        with:
+          path: lean/.lake/packages/aeneas
+          key: ${{ steps.cache.outputs.cache-primary-key }}
