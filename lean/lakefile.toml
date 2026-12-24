@@ -1,5 +1,5 @@
 name = "aeneas_ste_trial"
-defaultTargets = ["Generated", "SteSpec", "SteProof"]
+defaultTargets = ["Generated", "SteSpec", "Ste2Proof"]
 
 # workflow の AENEAS_RELEASE と同じ版にする（Aeneas が出す Lean は、その版のライブラリを import する）
 [[require]]
@@ -16,4 +16,4 @@ globs = ["Generated.+"]
 name = "SteSpec"
 
 [[lean_lib]]
-name = "SteProof"
+name = "Ste2Proof"
