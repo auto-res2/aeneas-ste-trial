@@ -30,12 +30,13 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       # Charon は、自分が固定した nightly の Rust を rustup で入れて使う
+      # Aeneas は LLBC のファイル名から Lean のファイル名を作るので、Rust のファイル名（ste_2.rs）に合わせる
       - name: Rust を LLBC にする（Charon）
-        run: charon cargo --preset=aeneas
+        run: charon cargo --preset=aeneas --dest-file ste_2.llbc
         working-directory: rust
 
       - name: LLBC を Lean にする（Aeneas）
-        run: aeneas -backend lean -dest ../lean/Generated ste.llbc
+        run: aeneas -backend lean -dest ../lean/Generated ste_2.llbc
         working-directory: rust
 
       - uses: actions/upload-artifact@v4
