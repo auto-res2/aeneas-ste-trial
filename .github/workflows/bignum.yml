@@ -1,5 +1,5 @@
 name: bignum
-# ste_3.rs の速さと、Aeneas が公理なしで変換できるかを見る
+# ste_3.rs の速さ、Aeneas の変換が commit と同じか、証明が通るかを見る
 
 on:
   push:
@@ -50,3 +50,30 @@ jobs:
         with:
           name: generated
           path: generated
+
+      - name: commit した Lean と同じか
+        run: diff generated/Ste3.lean lean/Generated/Ste3.lean
+
+  prove:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lean を入れる（版は lean/lean-toolchain が決める）
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+
+      # Aeneas の Lean のライブラリは、ビルド済みのものが配られていないので、一度ビルドしたものを使い回す
+      - uses: actions/cache@v4
+        with:
+          path: lean/.lake/packages/aeneas
+          key: aeneas-${{ hashFiles('lean/lake-manifest.json', 'lean/lean-toolchain') }}
+
+      - name: Mathlib のビルド済みのファイルを取得する
+        run: lake exe cache get
+        working-directory: lean
+
+      - run: lake build BigProof
+        working-directory: lean

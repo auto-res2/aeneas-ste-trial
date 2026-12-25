@@ -17,3 +17,6 @@ name = "SteSpec"
 
 [[lean_lib]]
 name = "Ste2Proof"
+
+[[lean_lib]]
+name = "BigProof"
