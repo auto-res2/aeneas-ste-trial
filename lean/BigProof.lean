@@ -94,7 +94,7 @@ theorem low_eq : ∀ (l : List ℕ) (i : ℕ), l.length ≤ i → low l i = Nat.
       have ih := low_eq l i (by simpa using h)
       unfold low at ih ⊢
       rw [Finset.sum_range_succ', Nat.ofDigits_cons, ← ih, Finset.mul_sum]
-      simp only [List.getD_cons_succ, List.getD_cons_zero, pow_zero, mul_one, Nat.cast_id]
+      simp only [List.getD_cons_succ, List.getD_cons_zero, pow_zero, mul_one]
       rw [add_comm]
       congr 1
       apply Finset.sum_congr rfl
@@ -108,7 +108,7 @@ theorem ofDigits_shift (shift : ℕ) (l : List ℕ) :
   | zero => simp
   | succ n ih =>
     rw [List.replicate_succ, List.cons_append, Nat.ofDigits_cons, ih, pow_succ]
-    push_cast; ring
+    ring
 
 theorem getD_shift (shift : ℕ) (l : List ℕ) (i : ℕ) :
     (List.replicate shift 0 ++ l).getD i 0 = if i < shift then 0 else l.getD (i - shift) 0 := by
@@ -122,7 +122,7 @@ theorem ofDigits_eq_zero : ∀ l : List ℕ, Nat.ofDigits B l = 0 ↔ ∀ d ∈ 
   | [] => by simp
   | d :: l => by
       rw [Nat.ofDigits_cons]
-      simp only [Nat.cast_id, Nat.add_eq_zero_iff, Nat.mul_eq_zero, List.mem_cons,
+      simp only [Nat.add_eq_zero_iff, Nat.mul_eq_zero, List.mem_cons,
         forall_eq_or_imp, ofDigits_eq_zero l]
       simp [B]
 
@@ -231,9 +231,9 @@ theorem from_u64_ok {x : Std.U64} {r : alloc.vec.Vec Std.U32}
   obtain ⟨e2, _⟩ := big_push h
   rw [e2, e1, l1, big_new, cast_u32_val (by rw [ei]; exact Nat.mod_lt _ (by norm_num [B])),
     cast_u32_val (by rw [ei2]; exact Nat.div_lt_of_lt_mul hx), ei, ei2]
-  simp only [alloc.vec.Vec.new_val, List.length_nil]
-  have := Nat.mod_add_div x.val B
-  simpa using this
+  rw [show (alloc.vec.Vec.new Std.U32).val.length = 0 by simp]
+  simp only [zero_add, pow_zero, one_mul, pow_one]
+  exact Nat.mod_add_div x.val B
 
 theorem is_zero_loop_ok (a : alloc.vec.Vec Std.U32) :
     ∀ (n : ℕ) (zero : Bool) (i : Std.Usize) (r : Bool),
@@ -271,7 +271,7 @@ theorem is_zero_loop_ok (a : alloc.vec.Vec Std.U32) :
         simp [this]
       · simp only [Result.ok.injEq] at hz
         subst hz
-        have heq : x = 0#u32 := by simpa using h2
+        have heq : x = 0#u32 := (UScalar.eq_equiv x 0#u32).mpr (by simpa using h2)
         simp [heq]
     rw [hr, hz', ei, List.drop_eq_getElem_cons hxl, hxv]
     simp only [List.mem_cons, forall_eq_or_imp]
@@ -303,7 +303,7 @@ theorem shifted_digit_ok {b : alloc.vec.Vec Std.U32} {shift i : Std.Usize} {d : 
   · obtain ⟨i1, hi1, h⟩ := bind_ok_inv h
     have hlt : ¬ i.val < shift.val := by simpa using hi
     have e := sub_val hi1
-    rw [(digit_ok h).1, if_neg hlt]
+    rw [(digit_ok h).1, ite_eq_right hlt]
     congr 1
     omega
 
@@ -385,7 +385,9 @@ theorem add_mul_ok {a b r : alloc.vec.Vec Std.U32} {m : Std.U32} {shift : Std.Us
   obtain ⟨i2, hi2, h⟩ := bind_ok_inv h
   obtain ⟨length, hl, h⟩ := bind_ok_inv h
   obtain ⟨⟨result, carry⟩, hloop, h⟩ := bind_ok_inv h
-  simp only at h
+  replace h : (if carry != 0#u64 then
+      (lift (UScalar.cast .U32 carry) >>= fun x => alloc.vec.Vec.push result x)
+      else .ok result) = .ok r := h
   obtain ⟨hla, hlb⟩ := longer_ok hl
   have e2 := add_val hi2
   simp only [alloc.vec.Vec.len_val] at hla e2
@@ -405,7 +407,7 @@ theorem add_mul_ok {a b r : alloc.vec.Vec Std.U32} {m : Std.U32} {shift : Std.Us
     ring
   · simp only [Result.ok.injEq] at h
     subst h
-    have : carry = 0#u64 := by simpa using h0
+    have : carry = 0#u64 := (UScalar.eq_equiv carry 0#u64).mpr (by simpa using h0)
     rw [← hsum, this]
     simp
 
@@ -552,6 +554,7 @@ theorem sub_ok {a b r : alloc.vec.Vec Std.U32} {short : Bool}
   simp only at h
   obtain ⟨length, hl, h⟩ := bind_ok_inv h
   obtain ⟨⟨result, borrow⟩, hloop, h⟩ := bind_ok_inv h
+  replace h : Result.ok (result, decide (borrow = 1#u64)) = .ok (r, short) := h
   simp only [Result.ok.injEq, Prod.mk.injEq] at h
   obtain ⟨rfl, rfl⟩ := h
   obtain ⟨hla, hlb⟩ := longer_ok hl
@@ -579,7 +582,8 @@ theorem abs_diff_ok {a b r : alloc.vec.Vec Std.U32} (h : ste.ste_3.abs_diff a b 
     (big r : ℤ) = |(big a : ℤ) - (big b : ℤ)| := by
   unfold ste.ste_3.abs_diff at h
   obtain ⟨⟨result, short⟩, hsub, h⟩ := bind_ok_inv h
-  simp only at h
+  replace h : (if short then (ste.ste_3.sub b a >>= fun p => .ok p.1) else .ok result)
+      = .ok r := h
   rcases sub_ok hsub with ⟨rfl, e⟩ | ⟨rfl, hlt⟩
   · simp only [Bool.false_eq_true, ↓reduceIte, Result.ok.injEq] at h
     subst h
@@ -629,5 +633,11 @@ theorem double_ok {a r : alloc.vec.Vec Std.U32} {times : Std.U64}
     (h : ste.ste_3.double a times = .ok r) : big r = big a * 2 ^ times.val := by
   have := double_loop_ok times _ a 0#u64 r rfl h
   simpa using this
+
+#print axioms from_u64_ok
+#print axioms is_zero_ok
+#print axioms mul_ok
+#print axioms abs_diff_ok
+#print axioms double_ok
 
 end BigProof
