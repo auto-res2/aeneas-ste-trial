@@ -26,3 +26,9 @@ name = "F64"
 
 [[lean_lib]]
 name = "Ste3Proof"
+
+[[lean_lib]]
+name = "AskSpec"
+
+[[lean_lib]]
+name = "AskProof"
