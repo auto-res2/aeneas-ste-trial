@@ -5,3 +5,7 @@ edition = "2021"
 
 [lib]
 path = "src/lib.rs"
+
+# Aeneas の Lean と同じく、桁があふれたら必ず止まる
+[profile.release]
+overflow-checks = true

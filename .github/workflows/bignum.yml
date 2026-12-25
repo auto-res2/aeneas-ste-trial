@@ -1,0 +1,52 @@
+name: bignum
+# ste_3.rs の速さと、Aeneas が公理なしで変換できるかを見る
+
+on:
+  push:
+    branches: [bignum]
+
+permissions:
+  contents: read
+
+env:
+  AENEAS_RELEASE: nightly-2026.12.24-e70d34e
+
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - run: timeout 600 cargo run --release --example speed
+        working-directory: rust
+
+  convert:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Aeneas と Charon を入れる
+        run: |
+          gh release download "$AENEAS_RELEASE" --repo AeneasVerif/aeneas --pattern aeneas-linux-x86_64.tar.gz --dir "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/aeneas"
+          tar -xzf "$RUNNER_TEMP/aeneas-linux-x86_64.tar.gz" -C "$RUNNER_TEMP/aeneas"
+          echo "$RUNNER_TEMP/aeneas" >> "$GITHUB_PATH"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - run: charon cargo --preset=aeneas --dest-file ste_3.llbc
+        working-directory: rust
+
+      - run: aeneas -backend lean -dest ../generated ste_3.llbc
+        working-directory: rust
+
+      - name: 公理になったもの
+        run: grep -n "axiom\|sorry" generated/*.lean || echo "AXIOM なし"
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: generated
+          path: generated
