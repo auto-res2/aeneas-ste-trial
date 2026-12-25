@@ -16,6 +16,10 @@ fn digit(a: &Big, i: usize) -> u64 {
     if i < a.len() { a[i] as u64 } else { 0 }
 }
 
+fn longer(a: usize, b: usize) -> usize {
+    if a < b { b } else { a }
+}
+
 fn from_u64(x: u64) -> Big {
     let mut result = Vec::new();
     result.push((x % BASE) as u32);
@@ -35,15 +39,20 @@ fn is_zero(a: &Big) -> bool {
     zero
 }
 
+// b × (2^32)^shift の、i 番目の桁
+fn shifted_digit(b: &Big, shift: usize, i: usize) -> u64 {
+    if i < shift { 0 } else { digit(b, i - shift) }
+}
+
 // a + b × m × (2^32)^shift
 fn add_mul(a: &Big, b: &Big, m: u32, shift: usize) -> Big {
     let mut result = Vec::new();
     let mut carry: u64 = 0;
+    let length = longer(a.len(), shift + b.len());
     let mut i = 0;
-    while i < a.len() || i < shift + b.len() {
+    while i < length {
         // (2^32 - 1) + (2^32 - 1)^2 + (2^32 - 1) は、2^64 より小さい
-        let product = if i < shift { 0 } else { digit(b, i - shift) * (m as u64) };
-        let total = digit(a, i) + product + carry;
+        let total = digit(a, i) + shifted_digit(b, shift, i) * (m as u64) + carry;
         result.push((total % BASE) as u32);
         carry = total / BASE;
         i += 1;
@@ -72,8 +81,9 @@ fn mul(a: &Big, b: &Big) -> Big {
 fn sub(a: &Big, b: &Big) -> (Big, bool) {
     let mut result = Vec::new();
     let mut borrow: u64 = 0;
+    let length = longer(a.len(), b.len());
     let mut i = 0;
-    while i < a.len() || i < b.len() {
+    while i < length {
         let total = BASE + digit(a, i) - digit(b, i) - borrow;
         result.push((total % BASE) as u32);
         borrow = if total < BASE { 1 } else { 0 };
