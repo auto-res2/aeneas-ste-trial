@@ -20,19 +20,27 @@ set_option maxRecDepth 2048
 
 namespace ste
 
+/-- [ste::ste_3::Value]
+    Source: 'src/ste_3.rs', lines 8:0-12:1
+    Visibility: public -/
+structure ste_3.Value where
+  negative : Bool
+  integer : Std.U64
+  exponent : Std.U64
+
 /-- [ste::ste_3::Ratio]
-    Source: 'src/ste_3.rs', lines 8:0-11:1
+    Source: 'src/ste_3.rs', lines 16:0-19:1
     Visibility: public -/
 structure ste_3.Ratio where
   num : alloc.vec.Vec Std.U32
   den : alloc.vec.Vec Std.U32
 
 /-- [ste::ste_3::BASE]
-    Source: 'src/ste_3.rs', lines 13:0-13:29 -/
+    Source: 'src/ste_3.rs', lines 21:0-21:29 -/
 @[global_simps, irreducible] def ste_3.BASE : Std.U64 := 4294967296#u64
 
 /-- [ste::ste_3::digit]:
-    Source: 'src/ste_3.rs', lines 15:0-17:1 -/
+    Source: 'src/ste_3.rs', lines 23:0-25:1 -/
 def ste_3.digit
   (a : alloc.vec.Vec Std.U32) (i : Std.Usize) : Result Std.U64 := do
   let i1 := alloc.vec.Vec.len a
@@ -44,14 +52,14 @@ def ste_3.digit
   else ok 0#u64
 
 /-- [ste::ste_3::longer]:
-    Source: 'src/ste_3.rs', lines 19:0-21:1 -/
+    Source: 'src/ste_3.rs', lines 27:0-29:1 -/
 def ste_3.longer (a : Std.Usize) (b : Std.Usize) : Result Std.Usize := do
   if a < b
   then ok b
   else ok a
 
 /-- [ste::ste_3::from_u64]:
-    Source: 'src/ste_3.rs', lines 23:0-28:1 -/
+    Source: 'src/ste_3.rs', lines 31:0-36:1 -/
 def ste_3.from_u64 (x : Std.U64) : Result (alloc.vec.Vec Std.U32) := do
   let i ← x % ste_3.BASE
   let i1 ← lift (UScalar.cast .U32 i)
@@ -61,7 +69,7 @@ def ste_3.from_u64 (x : Std.U64) : Result (alloc.vec.Vec Std.U32) := do
   alloc.vec.Vec.push result i3
 
 /-- [ste::ste_3::is_zero]: loop body 0:
-    Source: 'src/ste_3.rs', lines 33:4-38:5 -/
+    Source: 'src/ste_3.rs', lines 41:4-46:5 -/
 @[rust_loop_body]
 def ste_3.is_zero_loop.body
   (a : alloc.vec.Vec Std.U32) (zero : Bool) (i : Std.Usize) :
@@ -80,7 +88,7 @@ def ste_3.is_zero_loop.body
   else ok (done zero)
 
 /-- [ste::ste_3::is_zero]: loop 0:
-    Source: 'src/ste_3.rs', lines 33:4-38:5 -/
+    Source: 'src/ste_3.rs', lines 41:4-46:5 -/
 @[rust_loop]
 def ste_3.is_zero_loop
   (a : alloc.vec.Vec Std.U32) (zero : Bool) (i : Std.Usize) : Result Bool := do
@@ -89,13 +97,13 @@ def ste_3.is_zero_loop
     (zero, i)
 
 /-- [ste::ste_3::is_zero]:
-    Source: 'src/ste_3.rs', lines 30:0-40:1 -/
+    Source: 'src/ste_3.rs', lines 38:0-48:1 -/
 @[reducible]
 def ste_3.is_zero (a : alloc.vec.Vec Std.U32) : Result Bool := do
   ste_3.is_zero_loop a true 0#usize
 
 /-- [ste::ste_3::shifted_digit]:
-    Source: 'src/ste_3.rs', lines 43:0-45:1 -/
+    Source: 'src/ste_3.rs', lines 51:0-53:1 -/
 def ste_3.shifted_digit
   (b : alloc.vec.Vec Std.U32) (shift : Std.Usize) (i : Std.Usize) :
   Result Std.U64
@@ -106,7 +114,7 @@ def ste_3.shifted_digit
        ste_3.digit b i1
 
 /-- [ste::ste_3::add_mul]: loop body 0:
-    Source: 'src/ste_3.rs', lines 53:4-59:5 -/
+    Source: 'src/ste_3.rs', lines 61:4-67:5 -/
 @[rust_loop_body]
 def ste_3.add_mul_loop.body
   (a : alloc.vec.Vec Std.U32) (b : alloc.vec.Vec Std.U32) (m : Std.U32)
@@ -132,7 +140,7 @@ def ste_3.add_mul_loop.body
   else ok (done (result, carry))
 
 /-- [ste::ste_3::add_mul]: loop 0:
-    Source: 'src/ste_3.rs', lines 53:4-59:5 -/
+    Source: 'src/ste_3.rs', lines 61:4-67:5 -/
 @[rust_loop]
 def ste_3.add_mul_loop
   (a : alloc.vec.Vec Std.U32) (b : alloc.vec.Vec Std.U32) (m : Std.U32)
@@ -146,7 +154,7 @@ def ste_3.add_mul_loop
     (result, carry, i)
 
 /-- [ste::ste_3::add_mul]:
-    Source: 'src/ste_3.rs', lines 48:0-64:1 -/
+    Source: 'src/ste_3.rs', lines 56:0-72:1 -/
 def ste_3.add_mul
   (a : alloc.vec.Vec Std.U32) (b : alloc.vec.Vec Std.U32) (m : Std.U32)
   (shift : Std.Usize) :
@@ -165,7 +173,7 @@ def ste_3.add_mul
   else ok result
 
 /-- [ste::ste_3::add]:
-    Source: 'src/ste_3.rs', lines 66:0-68:1 -/
+    Source: 'src/ste_3.rs', lines 74:0-76:1 -/
 def ste_3.add
   (a : alloc.vec.Vec Std.U32) (b : alloc.vec.Vec Std.U32) :
   Result (alloc.vec.Vec Std.U32)
@@ -173,7 +181,7 @@ def ste_3.add
   ste_3.add_mul a b 1#u32 0#usize
 
 /-- [ste::ste_3::mul]: loop body 0:
-    Source: 'src/ste_3.rs', lines 73:4-76:5 -/
+    Source: 'src/ste_3.rs', lines 81:4-84:5 -/
 @[rust_loop_body]
 def ste_3.mul_loop.body
   (a : alloc.vec.Vec Std.U32) (b : alloc.vec.Vec Std.U32)
@@ -192,7 +200,7 @@ def ste_3.mul_loop.body
   else ok (done result)
 
 /-- [ste::ste_3::mul]: loop 0:
-    Source: 'src/ste_3.rs', lines 73:4-76:5 -/
+    Source: 'src/ste_3.rs', lines 81:4-84:5 -/
 @[rust_loop]
 def ste_3.mul_loop
   (a : alloc.vec.Vec Std.U32) (b : alloc.vec.Vec Std.U32)
@@ -204,7 +212,7 @@ def ste_3.mul_loop
     (result, i)
 
 /-- [ste::ste_3::mul]:
-    Source: 'src/ste_3.rs', lines 70:0-78:1 -/
+    Source: 'src/ste_3.rs', lines 78:0-86:1 -/
 @[reducible]
 def ste_3.mul
   (a : alloc.vec.Vec Std.U32) (b : alloc.vec.Vec Std.U32) :
@@ -213,7 +221,7 @@ def ste_3.mul
   ste_3.mul_loop a b (alloc.vec.Vec.new Std.U32) 0#usize
 
 /-- [ste::ste_3::sub]: loop body 0:
-    Source: 'src/ste_3.rs', lines 86:4-91:5 -/
+    Source: 'src/ste_3.rs', lines 94:4-99:5 -/
 @[rust_loop_body]
 def ste_3.sub_loop.body
   (a : alloc.vec.Vec Std.U32) (b : alloc.vec.Vec Std.U32) (length : Std.Usize)
@@ -239,7 +247,7 @@ def ste_3.sub_loop.body
   else ok (done (result, borrow))
 
 /-- [ste::ste_3::sub]: loop 0:
-    Source: 'src/ste_3.rs', lines 86:4-91:5 -/
+    Source: 'src/ste_3.rs', lines 94:4-99:5 -/
 @[rust_loop]
 def ste_3.sub_loop
   (a : alloc.vec.Vec Std.U32) (b : alloc.vec.Vec Std.U32)
@@ -253,7 +261,7 @@ def ste_3.sub_loop
     (result, borrow, i)
 
 /-- [ste::ste_3::sub]:
-    Source: 'src/ste_3.rs', lines 81:0-93:1 -/
+    Source: 'src/ste_3.rs', lines 89:0-101:1 -/
 def ste_3.sub
   (a : alloc.vec.Vec Std.U32) (b : alloc.vec.Vec Std.U32) :
   Result ((alloc.vec.Vec Std.U32) × Bool)
@@ -266,7 +274,7 @@ def ste_3.sub
   ok (result, borrow = 1#u64)
 
 /-- [ste::ste_3::abs_diff]:
-    Source: 'src/ste_3.rs', lines 95:0-98:1 -/
+    Source: 'src/ste_3.rs', lines 103:0-106:1 -/
 def ste_3.abs_diff
   (a : alloc.vec.Vec Std.U32) (b : alloc.vec.Vec Std.U32) :
   Result (alloc.vec.Vec Std.U32)
@@ -278,7 +286,7 @@ def ste_3.abs_diff
   else ok result
 
 /-- [ste::ste_3::double]: loop body 0:
-    Source: 'src/ste_3.rs', lines 103:4-106:5 -/
+    Source: 'src/ste_3.rs', lines 111:4-114:5 -/
 @[rust_loop_body]
 def ste_3.double_loop.body
   (times : Std.U64) (result : alloc.vec.Vec Std.U32) (i : Std.U64) :
@@ -293,7 +301,7 @@ def ste_3.double_loop.body
   else ok (done result)
 
 /-- [ste::ste_3::double]: loop 0:
-    Source: 'src/ste_3.rs', lines 103:4-106:5 -/
+    Source: 'src/ste_3.rs', lines 111:4-114:5 -/
 @[rust_loop]
 def ste_3.double_loop
   (times : Std.U64) (result : alloc.vec.Vec Std.U32) (i : Std.U64) :
@@ -304,7 +312,7 @@ def ste_3.double_loop
     (result, i)
 
 /-- [ste::ste_3::double]:
-    Source: 'src/ste_3.rs', lines 100:0-108:1 -/
+    Source: 'src/ste_3.rs', lines 108:0-116:1 -/
 @[reducible]
 def ste_3.double
   (a : alloc.vec.Vec Std.U32) (times : Std.U64) :
@@ -313,32 +321,33 @@ def ste_3.double
   ste_3.double_loop times a 0#u64
 
 /-- [ste::ste_3::decode]:
-    Source: 'src/ste_3.rs', lines 111:0-122:1 -/
-def ste_3.decode (bits : Std.U64) : Result (Bool × Std.U64 × Std.U64) := do
+    Source: 'src/ste_3.rs', lines 119:0-130:1
+    Visibility: public -/
+def ste_3.decode (bits : Std.U64) : Result ste_3.Value := do
   let i ← bits / 9223372036854775808#u64
   let i1 ← bits / 4503599627370496#u64
   let exponent ← i1 % 2048#u64
   let fraction ← bits % 4503599627370496#u64
   massert (exponent != 2047#u64)
   if exponent = 0#u64
-  then ok (i = 1#u64, fraction, 1#u64)
-  else let i2 ← fraction + 4503599627370496#u64
-       ok (i = 1#u64, i2, exponent)
+  then ok { negative := (i = 1#u64), integer := fraction, exponent := 1#u64 }
+  else
+    let i2 ← fraction + 4503599627370496#u64
+    ok { negative := (i = 1#u64), integer := i2, exponent }
 
 /-- [ste::ste_3::element_smape]:
-    Source: 'src/ste_3.rs', lines 124:0-140:1 -/
+    Source: 'src/ste_3.rs', lines 132:0-146:1 -/
 def ste_3.element_smape
-  (pred_value : Std.U64) (truth_value : Std.U64) : Result ste_3.Ratio := do
-  let (pred_negative, pred_m, pred_e) ← ste_3.decode pred_value
-  let (truth_negative, truth_m, truth_e) ← ste_3.decode truth_value
-  let least ← if pred_e < truth_e
-                then ok pred_e
-                else ok truth_e
-  let v ← ste_3.from_u64 pred_m
-  let i ← pred_e - least
+  (pred : ste_3.Value) (truth : ste_3.Value) : Result ste_3.Ratio := do
+  let least ←
+    if pred.exponent < truth.exponent
+    then ok pred.exponent
+    else ok truth.exponent
+  let v ← ste_3.from_u64 pred.integer
+  let i ← pred.exponent - least
   let pred_abs ← ste_3.double v i
-  let v1 ← ste_3.from_u64 truth_m
-  let i1 ← truth_e - least
+  let v1 ← ste_3.from_u64 truth.integer
+  let i1 ← truth.exponent - least
   let truth_abs ← ste_3.double v1 i1
   let denominator ← ste_3.add pred_abs truth_abs
   let b ← ste_3.is_zero denominator
@@ -348,14 +357,14 @@ def ste_3.element_smape
     let v3 ← ste_3.from_u64 1#u64
     ok { num := v2, den := v3 }
   else
-    if pred_negative = truth_negative
+    if pred.negative = truth.negative
     then
       let v2 ← ste_3.abs_diff pred_abs truth_abs
       ok { num := v2, den := denominator }
     else ok { num := denominator, den := denominator }
 
 /-- [ste::ste_3::add_ratio]:
-    Source: 'src/ste_3.rs', lines 142:0-147:1 -/
+    Source: 'src/ste_3.rs', lines 148:0-153:1 -/
 def ste_3.add_ratio
   (a : ste_3.Ratio) (b : ste_3.Ratio) : Result ste_3.Ratio := do
   let v ← ste_3.mul a.num b.den
@@ -365,10 +374,10 @@ def ste_3.add_ratio
   ok { num := v2, den := v3 }
 
 /-- [ste::ste_3::shape]: loop body 0:
-    Source: 'src/ste_3.rs', lines 153:4-156:5 -/
+    Source: 'src/ste_3.rs', lines 159:4-162:5 -/
 @[rust_loop_body]
 def ste_3.shape_loop.body
-  (a : alloc.vec.Vec (alloc.vec.Vec Std.U64))
+  (a : alloc.vec.Vec (alloc.vec.Vec ste_3.Value))
   (result : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
   Result (ControlFlow ((alloc.vec.Vec Std.Usize) × Std.Usize) (alloc.vec.Vec
     Std.Usize))
@@ -378,7 +387,7 @@ def ste_3.shape_loop.body
   then
     let v ←
       alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice (alloc.vec.Vec
-        Std.U64)) a i
+        ste_3.Value)) a i
     let i2 := alloc.vec.Vec.len v
     let result1 ← alloc.vec.Vec.push result i2
     let i3 ← i + 1#usize
@@ -386,10 +395,10 @@ def ste_3.shape_loop.body
   else ok (done result)
 
 /-- [ste::ste_3::shape]: loop 0:
-    Source: 'src/ste_3.rs', lines 153:4-156:5 -/
+    Source: 'src/ste_3.rs', lines 159:4-162:5 -/
 @[rust_loop]
 def ste_3.shape_loop
-  (a : alloc.vec.Vec (alloc.vec.Vec Std.U64))
+  (a : alloc.vec.Vec (alloc.vec.Vec ste_3.Value))
   (result : alloc.vec.Vec Std.Usize) (i : Std.Usize) :
   Result (alloc.vec.Vec Std.Usize)
   := do
@@ -398,9 +407,9 @@ def ste_3.shape_loop
     (result, i)
 
 /-- [ste::ste_3::shape]:
-    Source: 'src/ste_3.rs', lines 149:0-158:1 -/
+    Source: 'src/ste_3.rs', lines 155:0-164:1 -/
 def ste_3.shape
-  (a : alloc.vec.Vec (alloc.vec.Vec Std.U64)) :
+  (a : alloc.vec.Vec (alloc.vec.Vec ste_3.Value)) :
   Result (alloc.vec.Vec Std.Usize)
   := do
   let i := alloc.vec.Vec.len a
@@ -408,11 +417,11 @@ def ste_3.shape
   ste_3.shape_loop a result 0#usize
 
 /-- [ste::ste_3::smape]: loop body 0:
-    Source: 'src/ste_3.rs', lines 166:4-169:5 -/
+    Source: 'src/ste_3.rs', lines 172:4-175:5 -/
 @[rust_loop_body]
 def ste_3.smape_loop.body
-  (pred_row : alloc.vec.Vec Std.U64) (truth_row : alloc.vec.Vec Std.U64)
-  (sum : ste_3.Ratio) (i : Std.Usize) :
+  (pred_row : alloc.vec.Vec ste_3.Value)
+  (truth_row : alloc.vec.Vec ste_3.Value) (sum : ste_3.Ratio) (i : Std.Usize) :
   Result (ControlFlow (ste_3.Ratio × Std.Usize) ste_3.Ratio)
   := do
   let i1 := alloc.vec.Vec.len pred_row
@@ -421,25 +430,25 @@ def ste_3.smape_loop.body
     let i2 := alloc.vec.Vec.len truth_row
     if i < i2
     then
-      let i3 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)
+      let v ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice ste_3.Value)
           pred_row i
-      let i4 ←
-        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice Std.U64)
+      let v1 ←
+        alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice ste_3.Value)
           truth_row i
-      let r ← ste_3.element_smape i3 i4
+      let r ← ste_3.element_smape v v1
       let sum1 ← ste_3.add_ratio sum r
-      let i5 ← i + 1#usize
-      ok (cont (sum1, i5))
+      let i3 ← i + 1#usize
+      ok (cont (sum1, i3))
     else ok (done sum)
   else ok (done sum)
 
 /-- [ste::ste_3::smape]: loop 0:
-    Source: 'src/ste_3.rs', lines 166:4-169:5 -/
+    Source: 'src/ste_3.rs', lines 172:4-175:5 -/
 @[rust_loop]
 def ste_3.smape_loop
-  (pred_row : alloc.vec.Vec Std.U64) (truth_row : alloc.vec.Vec Std.U64)
-  (sum : ste_3.Ratio) (i : Std.Usize) :
+  (pred_row : alloc.vec.Vec ste_3.Value)
+  (truth_row : alloc.vec.Vec ste_3.Value) (sum : ste_3.Ratio) (i : Std.Usize) :
   Result ste_3.Ratio
   := do
   loop
@@ -447,9 +456,10 @@ def ste_3.smape_loop
     (sum, i)
 
 /-- [ste::ste_3::smape]:
-    Source: 'src/ste_3.rs', lines 160:0-171:1 -/
+    Source: 'src/ste_3.rs', lines 166:0-177:1 -/
 def ste_3.smape
-  (pred_row : alloc.vec.Vec Std.U64) (truth_row : alloc.vec.Vec Std.U64) :
+  (pred_row : alloc.vec.Vec ste_3.Value)
+  (truth_row : alloc.vec.Vec ste_3.Value) :
   Result ste_3.Ratio
   := do
   let v ← ste_3.from_u64 0#u64
@@ -467,12 +477,12 @@ def ste_3.smape
     ok { sum with den := v3 }
 
 /-- [ste::ste_3::ste]: loop body 0:
-    Source: 'src/ste_3.rs', lines 182:4-185:5
+    Source: 'src/ste_3.rs', lines 188:4-191:5
     Visibility: public -/
 @[rust_loop_body]
 def ste_3.ste_loop.body
-  (pred : alloc.vec.Vec (alloc.vec.Vec Std.U64))
-  (truth : alloc.vec.Vec (alloc.vec.Vec Std.U64)) (sum : ste_3.Ratio)
+  (pred : alloc.vec.Vec (alloc.vec.Vec ste_3.Value))
+  (truth : alloc.vec.Vec (alloc.vec.Vec ste_3.Value)) (sum : ste_3.Ratio)
   (i : Std.Usize) :
   Result (ControlFlow (ste_3.Ratio × Std.Usize) ste_3.Ratio)
   := do
@@ -484,10 +494,10 @@ def ste_3.ste_loop.body
     then
       let v ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          (alloc.vec.Vec Std.U64)) pred i
+          (alloc.vec.Vec ste_3.Value)) pred i
       let v1 ←
         alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
-          (alloc.vec.Vec Std.U64)) truth i
+          (alloc.vec.Vec ste_3.Value)) truth i
       let r ← ste_3.smape v v1
       let sum1 ← ste_3.add_ratio sum r
       let i3 ← i + 1#usize
@@ -496,12 +506,12 @@ def ste_3.ste_loop.body
   else ok (done sum)
 
 /-- [ste::ste_3::ste]: loop 0:
-    Source: 'src/ste_3.rs', lines 182:4-185:5
+    Source: 'src/ste_3.rs', lines 188:4-191:5
     Visibility: public -/
 @[rust_loop]
 def ste_3.ste_loop
-  (pred : alloc.vec.Vec (alloc.vec.Vec Std.U64))
-  (truth : alloc.vec.Vec (alloc.vec.Vec Std.U64)) (sum : ste_3.Ratio)
+  (pred : alloc.vec.Vec (alloc.vec.Vec ste_3.Value))
+  (truth : alloc.vec.Vec (alloc.vec.Vec ste_3.Value)) (sum : ste_3.Ratio)
   (i : Std.Usize) :
   Result ste_3.Ratio
   := do
@@ -510,11 +520,11 @@ def ste_3.ste_loop
     (sum, i)
 
 /-- [ste::ste_3::ste]:
-    Source: 'src/ste_3.rs', lines 173:0-187:1
+    Source: 'src/ste_3.rs', lines 179:0-193:1
     Visibility: public -/
 def ste_3.ste
-  (pred : alloc.vec.Vec (alloc.vec.Vec Std.U64))
-  (truth : alloc.vec.Vec (alloc.vec.Vec Std.U64)) :
+  (pred : alloc.vec.Vec (alloc.vec.Vec ste_3.Value))
+  (truth : alloc.vec.Vec (alloc.vec.Vec ste_3.Value)) :
   Result ste_3.Ratio
   := do
   let v ← ste_3.shape pred

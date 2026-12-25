@@ -75,5 +75,5 @@ jobs:
         run: lake exe cache get
         working-directory: lean
 
-      - run: lake build BigProof
+      - run: lake build Ste3Proof
         working-directory: lean
