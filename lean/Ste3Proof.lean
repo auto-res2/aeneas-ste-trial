@@ -290,7 +290,8 @@ theorem element_smape_ok {p t : ste.ste_3.Value} {r : ste.ste_3.Ratio}
   have ei1 := sub_val hi1
   have ezero := is_zero_ok hz
   obtain ⟨K, eK⟩ : ∃ K : ℝ, K = (2 : ℝ) ^ least.val / (2 : ℝ) ^ 1075 := ⟨_, rfl⟩
-  have hK : 0 < K := by rw [eK]; exact div_pos (pow_pos two_pos _) (pow_pos two_pos _)
+  have hpow : ∀ n : ℕ, (0 : ℝ) < (2 : ℝ) ^ n := fun n => pow_pos (by norm_num) n
+  have hK : 0 < K := by rw [eK]; exact div_pos (hpow _) (hpow _)
   have vp : value p = (if p.negative then (-1 : ℝ) else 1) * (big pa : ℝ) * K := by
     unfold value
     rw [eK, epa, ei, pow_add]
@@ -408,6 +409,7 @@ theorem smape_ok {pr tr : alloc.vec.Vec ste.ste_3.Value} {r : ste.ste_3.Ratio}
   unfold ste.ste_3.smape at h
   obtain ⟨v, hv, h⟩ := bind_ok_inv h
   obtain ⟨v1, hv1, h⟩ := bind_ok_inv h
+  simp only at h
   unfold SteSpec.smape
   rw [List.zipWith_map, List.length_map]
   split_ifs at h with hemp
@@ -584,7 +586,8 @@ theorem ste_eq_spec :
     simp only [hsame, ne_eq, not_true_eq_false, ↓reduceIte]
     obtain ⟨v2, hv2, h⟩ := bind_ok_inv h
     obtain ⟨v3, hv3, h⟩ := bind_ok_inv h
-      split_ifs at h with hemp
+    simp only at h
+    split_ifs at h with hemp
     · simp only [Result.ok.injEq] at h
       subst h
       have hlen : pred.val.length = 0 := by rw [← vec_len_val, hemp]; simp
