@@ -1,9 +1,17 @@
 // ste_2.rs の値と計算を、桁数に上限の無い整数の分数にしたもの。どの桁でもあふれない。
-// 入力は f64 のビット列（f64::to_bits）。f64 の値は、整数 × 2 の何乗と、ちょうど等しい
+// 入力は、decode で f64 から直した値
 
 // 大きな整数。2^32 進で、下の桁から順に並べる
 pub type Big = Vec<u32>;
-pub type Array2 = Vec<Vec<u64>>;
+
+// f64 の値。±integer × 2^exponent / 2^1075 と、ちょうど等しい
+pub struct Value {
+    pub negative: bool,
+    pub integer: u64,
+    pub exponent: u64,
+}
+
+pub type Array2 = Vec<Vec<Value>>;
 
 pub struct Ratio {
     pub num: Big,
@@ -107,32 +115,30 @@ fn double(a: Big, times: u64) -> Big {
     result
 }
 
-// f64 のビット列を、符号（負か）、整数 m、指数 e に分ける。値は ±m × 2^e / 2^1075
-fn decode(bits: u64) -> (bool, u64, u64) {
+// 読み込んだ f64 のビット列（f64::to_bits）を、値に直す
+pub fn decode(bits: u64) -> Value {
     let negative = bits / 9223372036854775808 == 1; // 2^63
     let exponent = (bits / 4503599627370496) % 2048; // 2^52、2^11
     let fraction = bits % 4503599627370496;
     // 無限大と NaN は、数でないので止まる
     assert!(exponent != 2047);
     if exponent == 0 {
-        (negative, fraction, 1)
+        Value { negative, integer: fraction, exponent: 1 }
     } else {
-        (negative, fraction + 4503599627370496, exponent)
+        Value { negative, integer: fraction + 4503599627370496, exponent }
     }
 }
 
-fn element_smape(pred_value: u64, truth_value: u64) -> Ratio {
-    let (pred_negative, pred_m, pred_e) = decode(pred_value);
-    let (truth_negative, truth_m, truth_e) = decode(truth_value);
+fn element_smape(pred: &Value, truth: &Value) -> Ratio {
     // 2 つの値を、小さいほうの指数にそろえる。残りの 2 の何乗かは、分母と分子で打ち消し合う
-    let least = if pred_e < truth_e { pred_e } else { truth_e };
-    let pred_abs = double(from_u64(pred_m), pred_e - least);
-    let truth_abs = double(from_u64(truth_m), truth_e - least);
+    let least = if pred.exponent < truth.exponent { pred.exponent } else { truth.exponent };
+    let pred_abs = double(from_u64(pred.integer), pred.exponent - least);
+    let truth_abs = double(from_u64(truth.integer), truth.exponent - least);
     let denominator = add(&pred_abs, &truth_abs);
 
     if is_zero(&denominator) {
         Ratio { num: from_u64(0), den: from_u64(1) }
-    } else if pred_negative == truth_negative {
+    } else if pred.negative == truth.negative {
         Ratio { num: abs_diff(&pred_abs, &truth_abs), den: denominator }
     } else {
         Ratio { num: add(&pred_abs, &truth_abs), den: denominator }
@@ -157,14 +163,14 @@ fn shape(a: &Array2) -> Vec<usize> {
     result
 }
 
-fn smape(pred_row: &Vec<u64>, truth_row: &Vec<u64>) -> Ratio {
+fn smape(pred_row: &Vec<Value>, truth_row: &Vec<Value>) -> Ratio {
     let mut sum = Ratio { num: from_u64(0), den: from_u64(1) };
     if pred_row.len() == 0 {
         return sum;
     }
     let mut i = 0;
     while i < pred_row.len() && i < truth_row.len() {
-        sum = add_ratio(&sum, &element_smape(pred_row[i], truth_row[i]));
+        sum = add_ratio(&sum, &element_smape(&pred_row[i], &truth_row[i]));
         i += 1;
     }
     Ratio { num: sum.num, den: mul(&sum.den, &from_u64(pred_row.len() as u64)) }

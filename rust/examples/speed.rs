@@ -1,5 +1,5 @@
 // 合成のデータで、ste_3 の時間と、f64 でそのまま計算した値との差を見る
-use ste::ste_3::{ste, Big};
+use ste::ste_3::{decode, ste, Array2, Big};
 
 fn next(state: &mut u64) -> f64 {
     *state ^= *state << 13;
@@ -27,6 +27,10 @@ fn value(num: &Big, den: &Big) -> f64 {
     part(num) / part(den)
 }
 
+fn values(a: &[Vec<f64>]) -> Array2 {
+    a.iter().map(|r| r.iter().map(|x| decode(x.to_bits())).collect()).collect()
+}
+
 fn main() {
     let mut state = 88172645463325252u64;
     for (species, steps) in [(3, 50), (10, 50), (10, 100), (10, 300), (10, 1000), (30, 300)] {
@@ -39,8 +43,7 @@ fn main() {
             }).collect()).collect()
         };
         let (p, t) = (make(), make());
-        let bits = |a: &Vec<Vec<f64>>| a.iter().map(|r| r.iter().map(|x| x.to_bits()).collect()).collect();
-        let (pb, tb) = (bits(&p), bits(&t));
+        let (pb, tb) = (values(&p), values(&t));
         let started = std::time::Instant::now();
         let r = ste(&pb, &tb);
         let seconds = started.elapsed().as_secs_f64();
@@ -48,8 +51,8 @@ fn main() {
             r.den.len(), (value(&r.num, &r.den) - plain(&p, &t)).abs());
     }
     // 同じ値なら 0、形が違えば 1
-    let a = vec![vec![1.5f64.to_bits(), 0]];
+    let a = values(&[vec![1.5, 0.0]]);
     let same = ste(&a, &a);
-    let other = ste(&a, &vec![vec![0u64]]);
+    let other = ste(&a, &values(&[vec![0.0]]));
     println!("SPEED 同じ値={} 形が違う={}", value(&same.num, &same.den), value(&other.num, &other.den));
 }
