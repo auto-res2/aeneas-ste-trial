@@ -289,17 +289,16 @@ theorem element_smape_ok {p t : ste.ste_3.Value} {r : ste.ste_3.Ratio}
   have ei := sub_val hi
   have ei1 := sub_val hi1
   have ezero := is_zero_ok hz
-  obtain ⟨K, eK⟩ : ∃ K : ℝ, K = (2 : ℝ) ^ least.val / (2 : ℝ) ^ 1075 := ⟨_, rfl⟩
-  have hpow : ∀ n : ℕ, (0 : ℝ) < (2 : ℝ) ^ n := fun n => pow_pos (by norm_num) n
-  have hK : 0 < K := by rw [eK]; exact div_pos (hpow _) (hpow _)
+  obtain ⟨K, eK⟩ : ∃ K : ℝ, K = (2 : ℝ) ^ ((least.val : ℤ) - 1075) := ⟨_, rfl⟩
+  have hK : 0 < K := by rw [eK]; exact zpow_pos (by norm_num) _
   have vp : value p = (if p.negative then (-1 : ℝ) else 1) * (big pa : ℝ) * K := by
     unfold value
-    rw [eK, epa, ei, pow_add]
+    rw [eK, zpow_shift, epa, ei, pow_add]
     generalize (2 : ℝ) ^ 1075 = M
     push_cast; ring
   have vt : value t = (if t.negative then (-1 : ℝ) else 1) * (big ta : ℝ) * K := by
     unfold value
-    rw [eK, eta, ei1, pow_add]
+    rw [eK, zpow_shift, eta, ei1, pow_add]
     generalize (2 : ℝ) ^ 1075 = M
     push_cast; ring
   have hsum : (big pa : ℝ) + (big ta : ℝ) = (big d : ℝ) := by rw [add_ok hd]; push_cast; rfl
