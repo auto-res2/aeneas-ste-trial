@@ -71,18 +71,18 @@ theorem toReal_subnormal (b : BitVec 64) (h0 : b.toNat / 2 ^ 52 % 2 ^ 11 = 0) :
   by_cases hm : unpackMantissa (spec := Format.binary64) b = 0#_
   · have hm0 : b.toNat % 2 ^ 52 = 0 := by rw [← mantissa_val, hm]; rfl
     have key : F64.toReal b = 0 := by
-      unfold F64.toReal unpack
+      unfold F64.toReal UnpackedFloat.unpack
       dsimp only
-      rw [if_neg h1, if_pos h2, dif_pos hm]
+      rw [ite_eq_right h1, ite_eq_left h2, dite_eq_left hm]
     rw [key, hm0, Nat.cast_zero, mul_zero, zero_mul, zero_div]
   · have key : F64.toReal b =
         (if Sign.ofBitVec (unpackSign (spec := Format.binary64) b) = .negative
           then (-1 : ℝ) else 1)
         * ((unpackMantissa (spec := Format.binary64) b).toNat : ℝ)
         * (2 : ℝ) ^ (((unpackExponent (spec := Format.binary64) b).toNat : ℤ) - 1075 + 1) := by
-      unfold F64.toReal unpack
+      unfold F64.toReal UnpackedFloat.unpack
       dsimp only
-      rw [if_neg h1, if_pos h2, dif_neg hm]
+      rw [ite_eq_right h1, ite_eq_left h2, dite_eq_right hm]
       rfl
     rw [key, mantissa_val, exponent_val, h0,
       show (((0 : ℕ) : ℤ) - 1075 + 1) = ((1 : ℕ) : ℤ) - 1075 by norm_num, zpow_shift]
@@ -104,9 +104,9 @@ theorem toReal_normal (b : BitVec 64) (h0 : b.toNat / 2 ^ 52 % 2 ^ 11 ≠ 0)
         then (-1 : ℝ) else 1)
       * ((1#1 ++ unpackMantissa (spec := Format.binary64) b).toNat : ℝ)
       * (2 : ℝ) ^ (((unpackExponent (spec := Format.binary64) b).toNat : ℤ) - 1075) := by
-    unfold F64.toReal unpack
+    unfold F64.toReal UnpackedFloat.unpack
     dsimp only
-    rw [if_neg h1, if_neg h2]
+    rw [ite_eq_right h1, ite_eq_right h2]
     rfl
   have hnat : (1#1 ++ unpackMantissa (spec := Format.binary64) b).toNat
       = b.toNat % 2 ^ 52 + 2 ^ 52 := by
@@ -131,10 +131,10 @@ theorem decode_eq_spec :
   obtain ⟨exponent, hex, h⟩ := bind_ok_inv h
   obtain ⟨fraction, hfr, h⟩ := bind_ok_inv h
   obtain ⟨u, hu, h⟩ := bind_ok_inv h
-  have l63 : (9223372036854775808#u64).val = 2 ^ 63 := by first | rfl | simp
-  have l52 : (4503599627370496#u64).val = 2 ^ 52 := by first | rfl | simp
-  have l11 : (2048#u64).val = 2 ^ 11 := by first | rfl | simp
-  have one : (1#u64).val = 1 := by first | rfl | simp
+  have l63 : (9223372036854775808#u64).val = 2 ^ 63 := by rfl
+  have l52 : (4503599627370496#u64).val = 2 ^ 52 := by rfl
+  have l11 : (2048#u64).val = 2 ^ 11 := by rfl
+  have one : (1#u64).val = 1 := by rfl
   have ei := div_val (by rw [l63]; norm_num) hi
   have ei1 := div_val (by rw [l52]; norm_num) hi1
   have eex := rem_val (by rw [l11]; norm_num) hex
@@ -146,7 +146,7 @@ theorem decode_eq_spec :
   have hne : exponent.val ≠ 2047 := by
     intro heq
     have h2047 : exponent = 2047#u64 :=
-      (UScalar.eq_equiv exponent 2047#u64).mpr (by rw [heq]; first | rfl | simp)
+      (UScalar.eq_equiv exponent 2047#u64).mpr (by rw [heq]; rfl)
     rw [h2047] at hu
     simp [massert] at hu
   have hs : (decide (i = 1#u64) = true) ↔ bits.val / 2 ^ 63 = 1 := by
@@ -154,7 +154,7 @@ theorem decode_eq_spec :
   split_ifs at h with h0
   · simp only [Result.ok.injEq] at h
     subst h
-    have h0' : exponent.val = 0 := by rw [h0]; first | rfl | simp
+    have h0' : exponent.val = 0 := by rw [h0]; rfl
     rw [toReal_subnormal bits.bv (by rw [hbits, ← eex]; exact h0'), hbits, ← efr]
     simp only [value, hs, one]
   · obtain ⟨i2, hi2, h⟩ := bind_ok_inv h
@@ -162,7 +162,7 @@ theorem decode_eq_spec :
     subst h
     have h0' : exponent.val ≠ 0 := by
       intro hz; apply h0
-      exact (UScalar.eq_equiv exponent 0#u64).mpr (by rw [hz]; first | rfl | simp)
+      exact (UScalar.eq_equiv exponent 0#u64).mpr (by rw [hz]; rfl)
     have ei2 := add_val hi2
     rw [l52] at ei2
     rw [toReal_normal bits.bv (by rw [hbits, ← eex]; exact h0')
@@ -269,7 +269,7 @@ theorem elementSmape_scaled (np nt : Bool) (a b K : ℝ) (ha : 0 ≤ a) (hb : 0 
   rw [h1, h2, h3, ← add_mul]
   by_cases hz : a + b = 0
   · simp [hz]
-  · rw [if_neg (mul_ne_zero hz hK.ne'), if_neg hz, mul_div_mul_right _ _ hK.ne']
+  · rw [ite_eq_right (mul_ne_zero hz hK.ne'), ite_eq_right hz, mul_div_mul_right _ _ hK.ne']
 
 theorem element_smape_ok {p t : ste.ste_3.Value} {r : ste.ste_3.Ratio}
     (h : ste.ste_3.element_smape p t = .ok r) :
@@ -289,17 +289,16 @@ theorem element_smape_ok {p t : ste.ste_3.Value} {r : ste.ste_3.Ratio}
   have ei := sub_val hi
   have ei1 := sub_val hi1
   have ezero := is_zero_ok hz
-  have hK : (0 : ℝ) < 2 ^ least.val / 2 ^ 1075 := by positivity
-  have vp : value p = (if p.negative then (-1 : ℝ) else 1) * (big pa : ℝ)
-      * (2 ^ least.val / 2 ^ 1075) := by
+  obtain ⟨K, eK⟩ : ∃ K : ℝ, K = (2 : ℝ) ^ least.val / (2 : ℝ) ^ 1075 := ⟨_, rfl⟩
+  have hK : 0 < K := by rw [eK]; exact div_pos (pow_pos two_pos _) (pow_pos two_pos _)
+  have vp : value p = (if p.negative then (-1 : ℝ) else 1) * (big pa : ℝ) * K := by
     unfold value
-    rw [epa, ei, pow_add]
+    rw [eK, epa, ei, pow_add]
     generalize (2 : ℝ) ^ 1075 = M
     push_cast; ring
-  have vt : value t = (if t.negative then (-1 : ℝ) else 1) * (big ta : ℝ)
-      * (2 ^ least.val / 2 ^ 1075) := by
+  have vt : value t = (if t.negative then (-1 : ℝ) else 1) * (big ta : ℝ) * K := by
     unfold value
-    rw [eta, ei1, pow_add]
+    rw [eK, eta, ei1, pow_add]
     generalize (2 : ℝ) ^ 1075 = M
     push_cast; ring
   have hsum : (big pa : ℝ) + (big ta : ℝ) = (big d : ℝ) := by rw [add_ok hd]; push_cast; rfl
@@ -327,14 +326,14 @@ theorem element_smape_ok {p t : ste.ste_3.Value} {r : ste.ste_3.Ratio}
       push_cast at hreal
       exact hreal
     show (big v2 : ℝ) / (big d : ℝ) = _
-    rw [if_neg hdR, if_pos hs, e2]
+    rw [ite_eq_right hdR, ite_eq_left hs, e2]
   · simp only [Result.ok.injEq] at h
     subst h
     have hd0 : big d ≠ 0 := fun h0 => hz1 (ezero.mpr h0)
     have hdR : (big d : ℝ) ≠ 0 := by exact_mod_cast hd0
     refine ⟨hd0, ?_⟩
     show (big d : ℝ) / (big d : ℝ) = _
-    rw [if_neg hdR, if_neg hs]
+    rw [ite_eq_right hdR, ite_eq_right hs]
 
 -- smape のループ: 添字 i から先の要素の elementSmape を、s に足し込んだ値を返す
 theorem smape_loop_ok (pr tr : alloc.vec.Vec ste.ste_3.Value) :
@@ -409,7 +408,6 @@ theorem smape_ok {pr tr : alloc.vec.Vec ste.ste_3.Value} {r : ste.ste_3.Ratio}
   unfold ste.ste_3.smape at h
   obtain ⟨v, hv, h⟩ := bind_ok_inv h
   obtain ⟨v1, hv1, h⟩ := bind_ok_inv h
-  try simp only at h
   unfold SteSpec.smape
   rw [List.zipWith_map, List.length_map]
   split_ifs at h with hemp
@@ -570,7 +568,7 @@ theorem ste_eq_spec :
     · intro heq
       exact List.map_injective_iff.mpr (fun x y hxy => (UScalar.eq_equiv x y).mpr hxy) heq
   unfold SteSpec.ste
-  split_ifs at h with hb' hemp
+  split_ifs at h with hb'
   · obtain ⟨v2, hv2, h⟩ := bind_ok_inv h
     simp only [Result.ok.injEq] at h
     subst h
@@ -581,14 +579,12 @@ theorem ste_eq_spec :
     show (big v2 : ℝ) / (big v2 : ℝ) = _
     rw [from_u64_ok hv2]
     simp [hdiff]
-  all_goals
-    have hb0 : b = false := by simpa using hb'
+  · have hb0 : b = false := by simpa using hb'
     have hsame := hshape.mp (hne.mp hb0)
     simp only [hsame, ne_eq, not_true_eq_false, ↓reduceIte]
     obtain ⟨v2, hv2, h⟩ := bind_ok_inv h
     obtain ⟨v3, hv3, h⟩ := bind_ok_inv h
-    try simp only at h
-    split_ifs at h with hemp
+      split_ifs at h with hemp
     · simp only [Result.ok.injEq] at h
       subst h
       have hlen : pred.val.length = 0 := by rw [← vec_len_val, hemp]; simp
