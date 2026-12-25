@@ -394,7 +394,7 @@ theorem add_mul_ok {a b r : alloc.vec.Vec Std.U32} {m : Std.U32} {shift : Std.Us
   obtain ⟨hlen, hc, hinv⟩ := add_mul_loop_ok a b m shift length _ _ _ 0#usize result carry rfl
     (by simp) (by simp) (by norm_num [B]) (by simp [big_new, low_zero]) hloop
   rw [low_eq _ _ (by rw [digits_length]; exact hla),
-    low_eq _ _ (by simp only [List.length_append, List.length_replicate, digits_length]; omega),
+    low_eq _ _ (by rw [List.length_append, List.length_replicate, digits_length]; rw [e2] at hlb; exact hlb),
     ofDigits_shift] at hinv
   have hsum : big result + carry.val * B ^ length.val
       = big a + big b * m.val * B ^ shift.val := by
